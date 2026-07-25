@@ -1,0 +1,39 @@
+[package]
+name = "viture-pro-opentrack"
+version = "0.1.0"
+edition = "2021"
+authors = ["J35ter"]
+description = "Feeds 3DOF head orientation from Viture Pro XR glasses to Opentrack over UDP (Windows)"
+license = "MIT"
+readme = "README.md"
+
+[dependencies]
+# Load the closed-source glasses.dll at runtime. We don't link it at build time —
+# the DLL ships next to the exe and is resolved by Windows' DLL search order.
+# This avoids needing the .lib import library and keeps the build self-contained.
+libloading = "0.8"
+# hidapi is used only to enumerate connected Viture devices (VID 0x35CA) and read
+# their product ID — we do NOT read IMU data through it. The SDK's glasses.dll
+# owns the device handle and the IMU stream. We use hidapi's default Windows HID
+# backend (hid.dll), so no Zadig/WinUSB step is needed for device discovery.
+hidapi = "2.4"
+clap = { version = "4", features = ["derive"] }
+ctrlc = "3"
+# System-tray icon + right-click menu (Show/Hide, Recenter, Quit). Maintained,
+# Tauri-backed. Pulls in `muda` for the menu. Created on the main thread, which
+# must run a Win32 message pump for the lifetime of the icon.
+tray-icon = "0.24"
+# Raw Win32 for the status window (CreateWindowEx + GetMessage + DrawText) and
+# the 0.5s repaint timer. Thin wrapper, no GUI framework, keeps the binary small.
+windows-sys = { version = "0.59", features = [
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Graphics_Gdi",
+    "Win32_Foundation",
+    "Win32_System_LibraryLoader",
+] }
+
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

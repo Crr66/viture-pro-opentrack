@@ -1,0 +1,22 @@
+# --- Build artifacts ---
+/target/
+**/*.rs.bk
+
+# --- IDE / editor ---
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+
+# --- Viture SDK (PROPRIETARY — do NOT commit) ---
+# Obtain these from the Viture developer portal; see README.
+/sdk/
+/release/
+
+# --- Runtime / debug output ---
+*.log
+optr.csv
