@@ -67,10 +67,17 @@ pub const DEVICE_TYPE_GEN2: c_int = 1;
 pub const DEVICE_TYPE_CARINA: c_int = 2;
 
 // ---- Log levels (viture_macros_public.h) -----------------------------------
+// Currently unused (the SDK's set_log_level/hook calls crash in our context —
+// see main.rs note), but kept as part of the SDK API surface for when we route
+// SDK diagnostics through a file-based log path instead of the in-process hook.
 
+#[allow(dead_code)]
 pub const LOG_LEVEL_NONE: c_int = 0;
+#[allow(dead_code)]
 pub const LOG_LEVEL_ERROR: c_int = 1;
+#[allow(dead_code)]
 pub const LOG_LEVEL_INFO: c_int = 2;
+#[allow(dead_code)]
 pub const LOG_LEVEL_DEBUG: c_int = 3;
 
 // ---- Callback function pointer types ----------------------------------------
@@ -84,8 +91,7 @@ pub type LogHook = unsafe extern "C" fn(level: c_int, tag: *const c_char, messag
 /// `GlassStateCallback`: `void (*)(int glass_state_id, int glass_value)`.
 /// We don't use it for pose data, but must pass *something* (or nothing) when
 /// the demo registers it. We register a no-op.
-pub type GlassStateCallback =
-    unsafe extern "C" fn(glass_state_id: c_int, glass_value: c_int);
+pub type GlassStateCallback = unsafe extern "C" fn(glass_state_id: c_int, glass_value: c_int);
 
 /// `VitureImuPoseCallback`: `void (*)(float* data, uint64_t timestamp)`.
 ///
@@ -93,8 +99,7 @@ pub type GlassStateCallback =
 ///   `[0]=roll, [1]=pitch, [2]=yaw, [3]=q_w, [4]=q_x, [5]=q_y, [6]=q_z`
 /// with Euler angles in **degrees** and a unit quaternion. This callback runs
 /// on the SDK's internal IMU thread.
-pub type ImuPoseCallback =
-    unsafe extern "C" fn(data: *const f32, timestamp: u64);
+pub type ImuPoseCallback = unsafe extern "C" fn(data: *const f32, timestamp: u64);
 
 /// The loaded SDK library plus resolved function pointers.
 pub struct Sdk {
@@ -113,11 +118,8 @@ pub struct Sdk {
         unsafe extern "C" fn(handle: Handle, callback: GlassStateCallback) -> c_int,
     pub register_imu_pose_callback:
         unsafe extern "C" fn(handle: Handle, callback: ImuPoseCallback) -> c_int,
-    pub open_imu: unsafe extern "C" fn(
-        handle: Handle,
-        imu_mode: u8,
-        imu_report_frequency: u8,
-    ) -> c_int,
+    pub open_imu:
+        unsafe extern "C" fn(handle: Handle, imu_mode: u8, imu_report_frequency: u8) -> c_int,
     pub close_imu: unsafe extern "C" fn(handle: Handle, imu_mode: u8) -> c_int,
     pub is_product_id_valid: unsafe extern "C" fn(product_id: c_int) -> c_int,
     pub get_device_type: unsafe extern "C" fn(handle: Handle) -> c_int,
@@ -126,7 +128,9 @@ pub struct Sdk {
         market_name: *mut c_char,
         length: *mut c_int,
     ) -> c_int,
+    #[allow(dead_code)]
     pub set_log_level: unsafe extern "C" fn(level: c_int),
+    #[allow(dead_code)]
     pub set_log_hook: unsafe extern "C" fn(hook: Option<LogHook>),
 }
 
@@ -171,7 +175,8 @@ impl Sdk {
         unsafe {
             macro_rules! sym {
                 ($name:literal) => {{
-                    let s: Symbol<unsafe extern "C" fn()> = lib.get($name.as_bytes())
+                    let s: Symbol<unsafe extern "C" fn()> = lib
+                        .get($name.as_bytes())
                         .map_err(|e| format!("missing export {}: {e}", $name))?;
                     std::mem::transmute_copy(&s)
                 }};

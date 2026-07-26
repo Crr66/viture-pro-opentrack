@@ -23,8 +23,8 @@ use crate::{Args, RECENTER_REQUESTED, STATUS, STOPPED};
 
 use windows_sys::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
-    BeginPaint, DrawTextW, EndPaint, InvalidateRect, PAINTSTRUCT, UpdateWindow, DT_LEFT,
-    DT_WORDBREAK,
+    BeginPaint, DrawTextW, EndPaint, InvalidateRect, UpdateWindow, DT_LEFT, DT_WORDBREAK,
+    PAINTSTRUCT,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -79,7 +79,9 @@ fn run_feeder_loop(args: &Args, socket: &UdpSocket, dest: &str) {
             Ok(d) => d,
             Err(e) => {
                 set_status_error(format!("device discovery error: {e}"));
-                if !sleep_interruptible(2) { break; }
+                if !sleep_interruptible(2) {
+                    break;
+                }
                 continue;
             }
         };
@@ -88,7 +90,9 @@ fn run_feeder_loop(args: &Args, socket: &UdpSocket, dest: &str) {
                 "no Viture glasses found (VID 0x{:04X}). Plug them in.",
                 crate::device::VITURE_VID
             ));
-            if !sleep_interruptible(2) { break; }
+            if !sleep_interruptible(2) {
+                break;
+            }
             continue;
         }
         let chosen = match devices.get(args.device) {
@@ -99,7 +103,9 @@ fn run_feeder_loop(args: &Args, socket: &UdpSocket, dest: &str) {
                     args.device,
                     devices.len()
                 ));
-                if !sleep_interruptible(2) { break; }
+                if !sleep_interruptible(2) {
+                    break;
+                }
                 continue;
             }
         };
@@ -112,7 +118,9 @@ fn run_feeder_loop(args: &Args, socket: &UdpSocket, dest: &str) {
             Ok(()) => break,
             Err(e) => {
                 set_status_error(format!("session ended: {e}"));
-                if !sleep_interruptible(2) { break; }
+                if !sleep_interruptible(2) {
+                    break;
+                }
             }
         }
     }
@@ -142,6 +150,7 @@ fn sleep_interruptible(secs: u64) -> bool {
 
 /// State held across WindowProc calls. Stored in the window's GWLP_USERDATA.
 struct GuiState {
+    #[allow(dead_code)]
     hwnd: HWND,
     menu_show: MenuId,
     menu_hide: MenuId,
@@ -354,10 +363,17 @@ unsafe fn paint_status(hdc: isize) {
     let text: String = match STATUS.lock() {
         Ok(st) => {
             let dev = st.device_name.clone().unwrap_or_else(|| "—".to_string());
-            let conn = if st.connected { "Connected" } else { "Disconnected" };
+            let conn = if st.connected {
+                "Connected"
+            } else {
+                "Disconnected"
+            };
             let pose_line = match st.last_pose_deg {
                 Some((y, p, r)) => {
-                    format!("Yaw:   {:+7.2} deg\r\nPitch: {:+7.2} deg\r\nRoll:  {:+7.2} deg", y, p, r)
+                    format!(
+                        "Yaw:   {:+7.2} deg\r\nPitch: {:+7.2} deg\r\nRoll:  {:+7.2} deg",
+                        y, p, r
+                    )
                 }
                 None => "Yaw:    --\r\nPitch:  --\r\nRoll:   --".to_string(),
             };
@@ -367,23 +383,47 @@ unsafe fn paint_status(hdc: isize) {
             };
             format!(
                 "{}   [{}]\r\n\r\n{}\r\n\r\nSamples: {}   Dest: udp://{}{}",
-                dev, conn, pose_line, st.sample_count, dest_string(), err_line,
+                dev,
+                conn,
+                pose_line,
+                st.sample_count,
+                dest_string(),
+                err_line,
             )
         }
         Err(_) => "(status locked)".to_string(),
     };
-    let mut rect = RECT { left: 10, top: 10, right: 320, bottom: 180 };
+    let mut rect = RECT {
+        left: 10,
+        top: 10,
+        right: 320,
+        bottom: 180,
+    };
     let w: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
-    DrawTextW(hdc as *mut c_void, w.as_ptr(), -1, &mut rect, DT_LEFT | DT_WORDBREAK);
+    DrawTextW(
+        hdc as *mut c_void,
+        w.as_ptr(),
+        -1,
+        &mut rect,
+        DT_LEFT | DT_WORDBREAK,
+    );
 }
 
 /// The Opentrack destination string for display, set once at startup.
 static DEST_DISPLAY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-fn set_dest_display(s: &str) { let _ = DEST_DISPLAY.set(s.to_string()); }
-fn dest_string() -> &'static str { DEST_DISPLAY.get().map(|s| s.as_str()).unwrap_or("?") }
+fn set_dest_display(s: &str) {
+    let _ = DEST_DISPLAY.set(s.to_string());
+}
+fn dest_string() -> &'static str {
+    DEST_DISPLAY.get().map(|s| s.as_str()).unwrap_or("?")
+}
 
 fn truncate(s: &str, n: usize) -> &str {
-    if s.len() > n { &s[..n] } else { s }
+    if s.len() > n {
+        &s[..n]
+    } else {
+        s
+    }
 }
 
 // --- Icon -------------------------------------------------------------------
@@ -392,7 +432,9 @@ fn truncate(s: &str, n: usize) -> &str {
 /// something without shipping a .ico file.
 fn make_icon() -> tray_icon::Icon {
     let (w, h) = (32u32, 32u32);
-    let rgba: Vec<u8> = (0..(w * h)).flat_map(|_| [0x33u8, 0x66, 0xAA, 0xFF]).collect();
+    let rgba: Vec<u8> = (0..(w * h))
+        .flat_map(|_| [0x33u8, 0x66, 0xAA, 0xFF])
+        .collect();
     match tray_icon::Icon::from_rgba(rgba, w, h) {
         Ok(ic) => ic,
         // Fallback: a 1x1 transparent pixel. Never fails.

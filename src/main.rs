@@ -204,7 +204,8 @@ fn run_headless(args: &Args, socket: &UdpSocket, dest: &str) {
         None => {
             error!(
                 "--device index {} out of range ({} found)",
-                args.device, devices.len()
+                args.device,
+                devices.len()
             );
             std::process::exit(1);
         }
@@ -230,7 +231,12 @@ fn ctrl_c_handler() {
 }
 
 /// One full SDK lifecycle for a device. Blocks until STOPPED or error.
-pub(crate) fn run_session(pid: &i32, args: &Args, socket: &UdpSocket, dest: &str) -> Result<(), String> {
+pub(crate) fn run_session(
+    pid: &i32,
+    args: &Args,
+    socket: &UdpSocket,
+    dest: &str,
+) -> Result<(), String> {
     let sdk = viture_sdk::sdk()?;
 
     // SDK log level + hook were set in main() before device discovery —
@@ -241,7 +247,10 @@ pub(crate) fn run_session(pid: &i32, args: &Args, socket: &UdpSocket, dest: &str
     let handle = unsafe { (sdk.create)(*pid) };
     verbose!("SDK: create returned handle null={}", handle.is_null());
     if handle.is_null() {
-        return Err(format!("xr_device_provider_create failed for PID 0x{:04X}", pid));
+        return Err(format!(
+            "xr_device_provider_create failed for PID 0x{:04X}",
+            pid
+        ));
     }
     // From here on, ensure teardown runs even on error.
     let result = run_session_inner(sdk, handle, args, socket, dest);
@@ -274,7 +283,10 @@ fn run_session_inner(
     dest: &str,
 ) -> Result<(), String> {
     let dev_type = unsafe { (sdk.get_device_type)(handle) };
-    verbose!("device type: {}", viture_sdk::Sdk::device_type_label(dev_type));
+    verbose!(
+        "device type: {}",
+        viture_sdk::Sdk::device_type_label(dev_type)
+    );
 
     // Carina / native-DOF devices need extra setup (DOF selection, camera
     // registration) that's beyond a simple 3DOF feeder. The Viture Pro is GEN2,
@@ -292,14 +304,25 @@ fn run_session_inner(
     let rc = unsafe { (sdk.initialize)(handle, std::ptr::null(), std::ptr::null()) };
     debug!("initialize rc={rc} ({})", viture_sdk::err_str(rc));
     if rc != SUCCESS {
-        return Err(format!("initialize failed: {} ({})", rc, viture_sdk::err_str(rc)));
+        return Err(format!(
+            "initialize failed: {} ({})",
+            rc,
+            viture_sdk::err_str(rc)
+        ));
     }
 
     // --- register state callback (required before start; we pass a no-op) ---
     let rc = unsafe { (sdk.register_state_callback)(handle, noop_state_callback) };
-    debug!("register_state_callback rc={rc} ({})", viture_sdk::err_str(rc));
+    debug!(
+        "register_state_callback rc={rc} ({})",
+        viture_sdk::err_str(rc)
+    );
     if rc != SUCCESS {
-        return Err(format!("register_state_callback failed: {} ({})", rc, viture_sdk::err_str(rc)));
+        return Err(format!(
+            "register_state_callback failed: {} ({})",
+            rc,
+            viture_sdk::err_str(rc)
+        ));
     }
 
     // --- start ---
@@ -313,21 +336,36 @@ fn run_session_inner(
     let rc = unsafe { (sdk.start)(handle) };
     debug!("start rc={rc} ({})", viture_sdk::err_str(rc));
     if rc != SUCCESS {
-        return Err(format!("start failed: {} ({})", rc, viture_sdk::err_str(rc)));
+        return Err(format!(
+            "start failed: {} ({})",
+            rc,
+            viture_sdk::err_str(rc)
+        ));
     }
 
     // --- register IMU pose callback (after start, before open_imu) ---
     let rc = unsafe { (sdk.register_imu_pose_callback)(handle, imu_pose_callback) };
-    debug!("register_imu_pose_callback rc={rc} ({})", viture_sdk::err_str(rc));
+    debug!(
+        "register_imu_pose_callback rc={rc} ({})",
+        viture_sdk::err_str(rc)
+    );
     if rc != SUCCESS {
-        return Err(format!("register_imu_pose_callback failed: {} ({})", rc, viture_sdk::err_str(rc)));
+        return Err(format!(
+            "register_imu_pose_callback failed: {} ({})",
+            rc,
+            viture_sdk::err_str(rc)
+        ));
     }
 
     // --- open IMU in POSE mode ---
     let rc = unsafe { (sdk.open_imu)(handle, IMU_MODE_POSE, IMU_FREQUENCY_HIGH) };
     debug!("open_imu rc={rc} ({})", viture_sdk::err_str(rc));
     if rc != SUCCESS {
-        return Err(format!("open_imu failed: {} ({})", rc, viture_sdk::err_str(rc)));
+        return Err(format!(
+            "open_imu failed: {} ({})",
+            rc,
+            viture_sdk::err_str(rc)
+        ));
     }
     verbose!("IMU streaming (POSE mode, 500 Hz). Pose → udp://{dest}");
 
@@ -396,9 +434,15 @@ fn run_session_inner(
             let mut pitch = -(euler[1] - off[1]);
             let mut roll = euler[0] - off[0];
 
-            if args.invert_yaw { yaw = -yaw; }
-            if args.invert_pitch { pitch = -pitch; }
-            if args.invert_roll { roll = -roll; }
+            if args.invert_yaw {
+                yaw = -yaw;
+            }
+            if args.invert_pitch {
+                pitch = -pitch;
+            }
+            if args.invert_roll {
+                roll = -roll;
+            }
 
             // Opentrack Axis order: [TX, TY, TZ, Yaw, Pitch, Roll]. 3DOF → zeros.
             let pose: [f64; 6] = [0.0, 0.0, 0.0, yaw as f64, pitch as f64, roll as f64];
@@ -417,7 +461,7 @@ fn run_session_inner(
             // the console (~10 Hz) so head tracking is visible without a second
             // UDP-listener window. Uses \r to refresh the same line in place.
             // (yaw/pitch/roll are degrees now, so no .to_degrees() conversion.)
-            if args.show_pose && n % SHOW_POSE_EVERY == 0 {
+            if args.show_pose && n.is_multiple_of(SHOW_POSE_EVERY) {
                 eprint!(
                     "\ryaw={:+7.2}° pitch={:+7.2}° roll={:+7.2}°  [raw: y{:7.2} p{:7.2} r{:7.2}]   ",
                     yaw, pitch, roll,
@@ -427,7 +471,7 @@ fn run_session_inner(
 
             // Throttled per-sample debug: log every Nth pose so live values
             // are visible without flooding stderr at ~500 Hz.
-            if n % DEBUG_POSE_EVERY == 0 {
+            if n.is_multiple_of(DEBUG_POSE_EVERY) {
                 debug!(
                     "pose #{n} yaw={:+.2}° pitch={:+.2}° roll={:+.2}° (raw: r{:+.2} p{:+.2} y{:+.2})",
                     yaw, pitch, roll, euler[0], euler[1], euler[2]
@@ -469,9 +513,10 @@ fn send_pose(socket: &UdpSocket, dest: &str, pose: &[f64; 6]) {
 /// Runs on whatever thread the SDK logs from; keep it tiny and allocation-free
 /// where possible. This is essential for diagnosing device-rejection failures,
 /// which the SDK otherwise swallows.
+#[allow(dead_code)]
 unsafe extern "C" fn sdk_log_hook(level: i32, tag: *const i8, message: *const i8) {
-    use std::ffi::CStr;
     use std::borrow::Cow;
+    use std::ffi::CStr;
     let tag_str: Cow<str> = if tag.is_null() {
         Cow::Borrowed("")
     } else {
@@ -505,7 +550,10 @@ unsafe extern "C" fn imu_pose_callback(data: *const f32, _timestamp: u64) {
     }
     let euler = [*data.add(0), *data.add(1), *data.add(2)];
     if let Ok(mut guard) = POSE.lock() {
-        let state = guard.get_or_insert(PoseState { euler, fresh: false });
+        let state = guard.get_or_insert(PoseState {
+            euler,
+            fresh: false,
+        });
         state.euler = euler;
         state.fresh = true;
     }

@@ -1,0 +1,54 @@
+name: CI
+
+# Build and lint on every push and PR. The crate is Windows-only (tray-icon,
+# windows-sys, the Win32 GUI), so the job runs on windows-latest.
+#
+# Note: this build does NOT need the proprietary Viture SDK — glasses.dll is
+# loaded at runtime via libloading, and the FFI bindings in src/viture_sdk.rs
+# are hand-written (no bindgen step). So a fresh runner builds cleanly.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"   # treat warnings as errors in CI
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (stable)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache cargo registry + build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy (deny warnings)
+        run: cargo clippy --release --all-targets -- -D warnings
+
+      - name: Build (release)
+        run: cargo build --release --all-targets
+
+      - name: Tests
+        run: cargo test --release --all-targets
+
+      - name: Verify --help works (smoke test the binary)
+        run: cargo run --release -- --help
