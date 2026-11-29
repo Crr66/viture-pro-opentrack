@@ -26,7 +26,7 @@ use std::sync::Mutex;
 use clap::Parser;
 
 use crate::log::Level;
-use crate::viture_sdk::{ImuPoseCallback, IMU_FREQUENCY_HIGH, IMU_MODE_POSE, SUCCESS};
+use crate::viture_sdk::{ImuPoseCallback, IMU_FREQUENCY_MEDIUM, IMU_MODE_POSE, SUCCESS};
 
 /// How often (in samples) to emit a `debug`-level pose line. At ~500 Hz pose
 /// reports that is roughly every 0.5 s — enough to see live values without
@@ -358,7 +358,7 @@ fn run_session_inner(
     }
 
     // --- open IMU in POSE mode ---
-    let rc = unsafe { (sdk.open_imu)(handle, IMU_MODE_POSE, IMU_FREQUENCY_HIGH) };
+    let rc = unsafe { (sdk.open_imu)(handle, IMU_MODE_POSE, IMU_FREQUENCY_MEDIUM) };
     debug!("open_imu rc={rc} ({})", viture_sdk::err_str(rc));
     if rc != SUCCESS {
         return Err(format!(
