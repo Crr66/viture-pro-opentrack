@@ -54,8 +54,8 @@ pub fn err_str(code: c_int) -> &'static str {
 /// `VITURE_IMU_MODE_POSE` — stream processed pose (roll/pitch/yaw + quaternion).
 /// The glasses fuse the IMU internally; we get orientation directly.
 pub const IMU_MODE_POSE: u8 = 1;
-/// `VITURE_IMU_FREQUENCY_HIGH` — 500 Hz pose reports. Lower CPU than polling
-/// faster, and plenty of headroom over Opentrack's 250 Hz pose rate.
+// `VITURE_IMU_FREQUENCY_HIGH` — 500 Hz pose reports. Lower CPU than polling
+// faster, and plenty of headroom over Opentrack's 250 Hz pose rate.
 pub const IMU_FREQUENCY_LOW: u8 = 0;         // 60 Hz
 pub const IMU_FREQUENCY_MEDIUM_LOW: u8 = 1;  // 90 Hz
 pub const IMU_FREQUENCY_MEDIUM: u8 = 2;      // 120 Hz
