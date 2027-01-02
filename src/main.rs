@@ -393,7 +393,10 @@ fn run_session_inner(
     let mut has_old = false;
     let mut calm_s = 0.0_f64;
     let mut knock_at: Option<std::time::Instant> = None;
-    let mut tap_cooldown = std::time::Instant::now();
+    let boot = std::time::Instant::now();
+    let mut tap_cooldown = boot
+        .checked_sub(std::time::Duration::from_secs(10))
+        .unwrap_or(boot);
     let mut settle_at: Option<std::time::Instant> = None;
 
     // Monotonic sample counter, used to throttle debug output (every Nth sample).
@@ -528,8 +531,11 @@ fn run_session_inner(
                             if span >= 0.25 {
                                 let dy = ((raw_y - y0) + 180.0).rem_euclid(360.0) - 180.0;
                                 let rate = dy / span;
-                                if calm_s >= 0.6 && rate.abs() < 0.4 {
-                                    active_yaw_drift += 0.02 * (rate - active_yaw_drift);
+                                let after_tap = knock_at
+                                    .is_some_and(|t| now.duration_since(t).as_secs_f64() < 10.0)
+                                    || now.duration_since(tap_cooldown).as_secs_f64() < 10.0;
+                                if !after_tap && calm_s >= 0.6 && rate.abs() < 0.4 {
+                                    active_yaw_drift += 0.05 * (rate - active_yaw_drift);
                                 }
                                 WIN.set(Some((now, raw_y)));
                             }
