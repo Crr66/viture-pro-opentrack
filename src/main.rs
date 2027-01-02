@@ -526,7 +526,8 @@ fn run_session_inner(
                 } else if wp.abs() > 10.0 || wr.abs() > 10.0 || wy.abs() > 10.0 {
                     calm_s = 0.0;
                 } else {
-                    calm_s = (calm_s - dt).max(0.0);                }
+                    calm_s = (calm_s - dt).max(0.0);
+                }
             }
             old_rpy = [raw_y, raw_p, raw_r];
             has_old = true;
