@@ -97,8 +97,42 @@ pub fn enabled(level: Level) -> bool {
 /// `pub` because the `#[macro_export]` macros expand at the call site and
 /// reference this via `$crate::log::emit`, so it must be reachable from any
 /// module in the crate.
+#[repr(C)]
+struct SystemTime {
+    year: u16,
+    month: u16,
+    day_of_week: u16,
+    day: u16,
+    hour: u16,
+    minute: u16,
+    second: u16,
+    milliseconds: u16,
+}
+
+unsafe extern "system" {
+    fn GetLocalTime(lp_system_time: *mut SystemTime);
+}
+
+fn timestamp() -> String {
+    let mut st = SystemTime {
+        year: 0,
+        month: 0,
+        day_of_week: 0,
+        day: 0,
+        hour: 0,
+        minute: 0,
+        second: 0,
+        milliseconds: 0,
+    };
+    unsafe { GetLocalTime(&mut st) };
+    format!(
+        "{:02}:{:02}:{:02}.{:03}",
+        st.hour, st.minute, st.second, st.milliseconds
+    )
+}
+
 pub fn emit(level_tag: &str, msg: std::fmt::Arguments<'_>) {
-    eprintln!("[{level_tag}] {msg}");
+    eprintln!("[{}] [{level_tag}] {msg}", timestamp());
 }
 
 /// Log at `Error` level. Always shown unless `--log none`.
