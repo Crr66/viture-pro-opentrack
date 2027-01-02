@@ -501,18 +501,6 @@ fn run_session_inner(
                         }
                     }
                 }
-                if wp.abs() < 2.5 && wr.abs() < 2.5 && wy.abs() < 2.0 {
-                    calm_s = (calm_s + dt).min(3.0);
-                    if calm_s >= 0.3 {
-                        if let Some(t) = settle_at.take() {
-                            let started = t - std::time::Duration::from_millis(250);
-                            let waited = now.duration_since(started).as_secs_f64();
-                            (recenter, drift_deg) = (Some(euler), 0.0);
-                            (yaw, pitch, roll) = (0.0, 0.0, 0.0);
-                            (raw_y, raw_p, raw_r) = (0.0, 0.0, 0.0);
-                            calm_s = 0.0;
-                            verbose!("[tap] recenter applied ({waited:.3}s)");
-                        }
                 thread_local! {
                     static WIN: std::cell::Cell<Option<(std::time::Instant, f64)>> =
                         const { std::cell::Cell::new(None) };
