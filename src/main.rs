@@ -534,8 +534,8 @@ fn run_session_inner(
                                 let after_tap = knock_at
                                     .is_some_and(|t| now.duration_since(t).as_secs_f64() < 10.0)
                                     || now.duration_since(tap_cooldown).as_secs_f64() < 10.0;
-                                if !after_tap && calm_s >= 0.6 && rate.abs() < 0.4 {
-                                    active_yaw_drift += 0.05 * (rate - active_yaw_drift);
+                                if !after_tap && calm_s >= 0.6 && rate.abs() < 0.25 {
+                                    active_yaw_drift += 0.005 * (rate - active_yaw_drift);
                                 }
                                 WIN.set(Some((now, raw_y)));
                             }
