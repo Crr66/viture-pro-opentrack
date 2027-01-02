@@ -527,7 +527,10 @@ fn run_session_inner(
                             let span = now.duration_since(t0).as_secs_f64();
                             if span >= 0.25 {
                                 let dy = ((raw_y - y0) + 180.0).rem_euclid(360.0) - 180.0;
-                                active_yaw_drift += 0.05 * (dy / span - active_yaw_drift);
+                                let rate = dy / span;
+                                if calm_s >= 0.6 && rate.abs() < 0.4 {
+                                    active_yaw_drift += 0.02 * (rate - active_yaw_drift);
+                                }
                                 WIN.set(Some((now, raw_y)));
                             }
                             if (active_yaw_drift - PREV_DRIFT.get()).abs() >= 0.01 {
