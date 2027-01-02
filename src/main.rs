@@ -510,6 +510,7 @@ fn run_session_inner(
                             (recenter, drift_deg) = (Some(euler), 0.0);
                             (yaw, pitch, roll) = (0.0, 0.0, 0.0);
                             (raw_y, raw_p, raw_r) = (0.0, 0.0, 0.0);
+                            calm_s = 0.0;
                             verbose!("[tap] recenter applied ({waited:.3}s)");
                         }
                         active_yaw_drift += 0.001 * (wy - active_yaw_drift);
@@ -522,9 +523,10 @@ fn run_session_inner(
                             verbose!("[bias] drift={active_yaw_drift:+.4} deg/s");
                         }
                     }
+                } else if wp.abs() > 10.0 || wr.abs() > 10.0 || wy.abs() > 10.0 {
+                    calm_s = 0.0;
                 } else {
-                    calm_s = (calm_s - dt).max(0.0);
-                }
+                    calm_s = (calm_s - dt).max(0.0);                }
             }
             old_rpy = [raw_y, raw_p, raw_r];
             has_old = true;
