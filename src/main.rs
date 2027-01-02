@@ -513,14 +513,29 @@ fn run_session_inner(
                             calm_s = 0.0;
                             verbose!("[tap] recenter applied ({waited:.3}s)");
                         }
-                        active_yaw_drift += 0.001 * (wy - active_yaw_drift);
                         thread_local! {
-                            static LOGGED: std::cell::Cell<f64> =
+                            static WIN: std::cell::Cell<Option<(std::time::Instant, f64)>> =
+                                const { std::cell::Cell::new(None) };
+                            static PREV_DRIFT: std::cell::Cell<f64> =
                                 const { std::cell::Cell::new(0.0) };
                         }
-                        if (active_yaw_drift - LOGGED.get()).abs() >= 0.01 {
-                            LOGGED.set(active_yaw_drift);
-                            verbose!("[bias] drift={active_yaw_drift:+.4} deg/s");
+                        if calm_s == 0.0 {
+                            WIN.set(None);
+                        } else {
+                            let (t0, y0) = WIN.get().unwrap_or_else(|| {
+                                WIN.set(Some((now, raw_y)));
+                                (now, raw_y)
+                            });
+                            let span = now.duration_since(t0).as_secs_f64();
+                            if span >= 0.25 {
+                                let dy = ((raw_y - y0) + 180.0).rem_euclid(360.0) - 180.0;
+                                active_yaw_drift += 0.05 * (dy / span - active_yaw_drift);
+                                WIN.set(Some((now, raw_y)));
+                            }
+                            if (active_yaw_drift - PREV_DRIFT.get()).abs() >= 0.01 {
+                                PREV_DRIFT.set(active_yaw_drift);
+                                verbose!("[bias] drift={active_yaw_drift:+.4} deg/s");
+                            }
                         }
                     }
                 } else if wp.abs() > 10.0 || wr.abs() > 10.0 || wy.abs() > 10.0 {
